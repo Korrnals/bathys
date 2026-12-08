@@ -277,6 +277,21 @@ def _agent_src() -> Path | None:
     return None
 
 
+def _zcode_plugin_carrier() -> Path | None:
+    """Zcode plugin carrier of the researcher agent, if any: the plugin-cache
+    directory for bathys (korrnals-community marketplace) holding at least one
+    version subdirectory. The plugin ships the same bathys-researcher agent
+    and skills, so a user-level copy in ~/.zcode/agents would be a duplicate
+    under the same name — deploy must be skipped there."""
+    base = _HOME / ".zcode" / "cli" / "plugins" / "cache" / "korrnals-community" / "bathys"
+    try:
+        if not base.is_dir() or not any(p.is_dir() for p in base.iterdir()):
+            return None
+    except OSError:
+        return None
+    return base
+
+
 def install(dry_run: bool, print_config: bool, with_agent: bool,
             searxng_home: str | None, only: list[str] | None = None, list_targets: bool = False,
             _targets: dict[str, tuple[Path, str, str]] | None = None) -> int:
@@ -414,8 +429,14 @@ def install(dry_run: bool, print_config: bool, with_agent: bool,
                 "goose": _HOME / ".config" / "goose" / "agents",
                 "hermes": _HOME / ".hermes" / "agents",
             }
+            plugin_carrier = _zcode_plugin_carrier()
             copied = False
             for harness, dst in dst_dirs.items():
+                if harness == "zcode" and plugin_carrier is not None:
+                    print(f"[i] плагин bathys (korrnals-community) уже несёт "
+                          f"субагента {src.stem} — деплой в {dst} пропущен")
+                    copied = True  # deliberate skip: not "no suitable dirs"
+                    continue
                 if harness in ("zcode",) or dst.parent.exists():
                     if dry_run:
                         print(f"[DRY] агент → {dst}")

@@ -456,5 +456,129 @@ class InstallWithAgentTest(InstallerTmpTest):
         self.assertFalse((self.tmp / ".zcode").exists())  # nothing created
 
 
+class InstallAgentPluginCarrierTest(InstallerTmpTest):
+    """--with-agent vs the zcode plugin carrier: the korrnals-community bathys
+    plugin already ships the same researcher agent, so a user-level copy in
+    ~/.zcode/agents would be a same-name duplicate (observed 2026-12-08).
+    Carrier present -> zcode deploy skipped with an explicit note; carrier
+    absent or without a version directory -> copy exactly as before."""
+
+    def setUp(self):
+        super().setUp()
+        # Same fixture as InstallWithAgentTest: fake repo layout the
+        # _agent_src resolver expects (<repo>/src/bathys + <repo>/agents/...).
+        repo = self.tmp / "repo"
+        pkg = repo / "src" / "bathys"
+        pkg.mkdir(parents=True)
+        self.agent_src = repo / "agents" / "bathys-researcher.md"
+        self.agent_src.parent.mkdir(parents=True)
+        self.agent_src.write_text("# bathys researcher profile\n", encoding="utf-8")
+        ctx = mock.patch.object(installer, "_PKG_DIR", pkg)
+        ctx.start()
+        self.addCleanup(ctx.stop)
+        self.patch_home()
+        self.patch_cwd()
+        self.cfg = self.tmp / "config.json"
+        self.cfg.write_text(json.dumps({"mcp": {"servers": {}}}), encoding="utf-8")
+        self.set_targets(zcode=(self.cfg, "mcp.servers", "zcode"))
+
+    def make_carrier(self, version="0.14.1"):
+        base = (self.tmp / ".zcode" / "cli" / "plugins" / "cache"
+                / "korrnals-community" / "bathys")
+        (base / version).mkdir(parents=True)
+        return base
+
+    def test_carrier_present_skips_zcode_agent_deploy(self):
+        self.make_carrier()
+
+        rc, out = self.run_install(with_agent=True)
+
+        self.assertEqual(rc, 0)
+        dst = self.tmp / ".zcode" / "agents" / "bathys-researcher.md"
+        self.assertFalse(dst.exists())
+        self.assertFalse(dst.parent.exists())  # no dir created for a skip
+        self.assertIn("korrnals-community", out)   # skip note printed
+        self.assertIn(str(self.tmp / ".zcode" / "agents"), out)
+        # The MCP contour is untouched by the skip: config still written.
+        self.assertIn("bathys", json.loads(self.cfg.read_text(encoding="utf-8"))["mcp"]["servers"])
+
+    def test_carrier_dir_without_version_still_copies(self):
+        # Boundary: the carrier directory exists but holds no version
+        # subdirectory -> not a live carrier, deploy proceeds as before.
+        (self.tmp / ".zcode" / "cli" / "plugins" / "cache"
+         / "korrnals-community" / "bathys").mkdir(parents=True)
+
+        rc, out = self.run_install(with_agent=True)
+
+        self.assertEqual(rc, 0)
+        dst = self.tmp / ".zcode" / "agents" / "bathys-researcher.md"
+        self.assertTrue(dst.is_file())
+        self.assertEqual(dst.read_bytes(), self.agent_src.read_bytes())
+        self.assertNotIn("korrnals-community", out)
+
+    def test_no_carrier_copies_as_before(self):
+        rc, out = self.run_install(with_agent=True)
+
+        self.assertEqual(rc, 0)
+        dst = self.tmp / ".zcode" / "agents" / "bathys-researcher.md"
+        self.assertTrue(dst.is_file())
+        self.assertEqual(dst.read_bytes(), self.agent_src.read_bytes())
+        self.assertNotIn("korrnals-community", out)
+
+    def test_carrier_dry_run_prints_skip_without_creating_anything(self):
+        self.make_carrier()
+
+        rc, out = self.run_install(dry_run=True, with_agent=True)
+
+        self.assertEqual(rc, 0)
+        self.assertIn("korrnals-community", out)
+        self.assertNotIn("[DRY] агент", out)  # no deploy planned for zcode
+        self.assertFalse((self.tmp / ".zcode" / "agents").exists())
+        self.assertNotIn("bathys", json.loads(self.cfg.read_text(encoding="utf-8"))
+                         .get("mcp", {}).get("servers", {}))  # dry run wrote nothing
+
+    def test_carrier_leaves_other_harness_destinations_alone(self):
+        # The skip is zcode-specific: any other existing harness dir still
+        # receives the agent copy.
+        self.make_carrier()
+        (self.tmp / ".claude").mkdir()
+
+        rc, out = self.run_install(with_agent=True)
+
+        self.assertEqual(rc, 0)
+        self.assertTrue((self.tmp / ".claude" / "agents" / "bathys-researcher.md").is_file())
+        self.assertFalse((self.tmp / ".zcode" / "agents").exists())
+        self.assertIn("[OK]", out)               # claude-code copy happened
+        self.assertIn("korrnals-community", out)  # zcode skip noted
+
+
+class ZcodePluginCarrierHelperTest(InstallerTmpTest):
+    """_zcode_plugin_carrier: live carrier = cache dir with >=1 version dir."""
+
+    def test_live_carrier_detected(self):
+        self.patch_home()
+        base = self.tmp / ".zcode" / "cli" / "plugins" / "cache" / "korrnals-community" / "bathys"
+        (base / "0.14.1").mkdir(parents=True)
+        self.assertEqual(installer._zcode_plugin_carrier(), base)
+
+    def test_missing_cache_returns_none(self):
+        self.patch_home()
+        self.assertIsNone(installer._zcode_plugin_carrier())
+
+    def test_carrier_base_without_version_dir_returns_none(self):
+        self.patch_home()
+        (self.tmp / ".zcode" / "cli" / "plugins" / "cache"
+         / "korrnals-community" / "bathys").mkdir(parents=True)
+        self.assertIsNone(installer._zcode_plugin_carrier())
+
+    def test_carrier_base_with_only_files_returns_none(self):
+        # A version "directory" is required: loose files do not count.
+        self.patch_home()
+        base = self.tmp / ".zcode" / "cli" / "plugins" / "cache" / "korrnals-community" / "bathys"
+        base.mkdir(parents=True)
+        (base / "stale.json").write_text("{}", encoding="utf-8")
+        self.assertIsNone(installer._zcode_plugin_carrier())
+
+
 if __name__ == "__main__":
     unittest.main()
