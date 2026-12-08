@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Korrnals/bathys"
+    "url": "git+https://github.com/Korrnals/bathys.git"
   },
   "homepage": "https://github.com/Korrnals/bathys",
   "keywords": [
