@@ -44,7 +44,10 @@ class InstallerTmpTest(unittest.TestCase):
 
     def set_targets(self, **targets):
         """Replace the WHOLE harness registry: patch every source the
-        installer consults (_HARNESS_TARGETS, cline family, yaml family)."""
+        installer consults (_HARNESS_TARGETS, cline family, yaml family),
+        and pin _HOME to the sandbox — the host may hold real auto-detect
+        anchors (~/.copilot, ~/.config/zed) whose targets would otherwise
+        leak into the run and touch the real home."""
         cline = {n: t for n, t in targets.items() if t[2] == "cline"}
         yaml = {n: t for n, t in targets.items() if t[2] in ("goose", "hermes")}
         rest = {n: t for n, t in targets.items()
@@ -62,6 +65,7 @@ class InstallerTmpTest(unittest.TestCase):
         # into found_yaml and change exit codes.
         y = mock.patch.object(installer, "_yaml_targets", return_value=yaml)
         y.start(); self.addCleanup(y.stop)
+        self.patch_home()
 
     def patch_home(self):
         """Point installer._HOME at the sandbox (agent destination)."""
@@ -578,6 +582,138 @@ class ZcodePluginCarrierHelperTest(InstallerTmpTest):
         base.mkdir(parents=True)
         (base / "stale.json").write_text("{}", encoding="utf-8")
         self.assertIsNone(installer._zcode_plugin_carrier())
+
+
+class VscodePluginCarrierHelperTest(InstallerTmpTest):
+    """_vscode_plugin_carrier: live carrier = agent-plugins glob with >=1
+    version subdirectory; returns (owner, repo) of the first live match."""
+
+    def _plugins_base(self):
+        return self.tmp / ".vscode" / "agent-plugins"
+
+    def test_live_carrier_detected_with_owner_repo(self):
+        self.patch_home()
+        base = self._plugins_base() / "korrnals" / "bathys-plugins" / "plugins" / "bathys"
+        (base / "0.14.1").mkdir(parents=True)
+        self.assertEqual(installer._vscode_plugin_carrier(),
+                         ("korrnals", "bathys-plugins"))
+
+    def test_missing_base_returns_none(self):
+        self.patch_home()
+        self.assertIsNone(installer._vscode_plugin_carrier())
+
+    def test_carrier_dir_without_version_subdir_returns_none(self):
+        self.patch_home()
+        (self._plugins_base() / "korrnals" / "bathys-plugins"
+         / "plugins" / "bathys").mkdir(parents=True)
+        self.assertIsNone(installer._vscode_plugin_carrier())
+
+    def test_carrier_with_only_files_returns_none(self):
+        # A version "directory" is required: loose files do not count.
+        self.patch_home()
+        base = self._plugins_base() / "korrnals" / "bathys-plugins" / "plugins" / "bathys"
+        base.mkdir(parents=True)
+        (base / "stale.json").write_text("{}", encoding="utf-8")
+        self.assertIsNone(installer._vscode_plugin_carrier())
+
+    def test_first_live_carrier_wins(self):
+        # sorted() over the full path makes the pick deterministic.
+        self.patch_home()
+        plugins = self._plugins_base()
+        (plugins / "owner-a" / "repo-a" / "plugins" / "bathys" / "0.1.0").mkdir(parents=True)
+        (plugins / "owner-b" / "repo-b" / "plugins" / "bathys" / "0.2.0").mkdir(parents=True)
+        self.assertEqual(installer._vscode_plugin_carrier(), ("owner-a", "repo-a"))
+
+
+class VscodeCopilotContourTest(InstallerTmpTest):
+    """vscode target: the user MCP record goes to ~/.copilot/mcp-config.json
+    (the supported GitHub Copilot contour, VS Code 1.107 marks the legacy
+    user-level mcp.json unsupported). Carrier present -> no user record;
+    carrier absent -> the record is written exactly as before (same entry
+    shape, foreign servers preserved)."""
+
+    def setUp(self):
+        super().setUp()
+        self.copilot_dir = self.tmp / ".copilot"
+        self.copilot_dir.mkdir()
+        self.cfg = self.copilot_dir / "mcp-config.json"
+        self.set_targets(vscode=(self.cfg, "mcpServers", "vscode"))
+
+    def make_carrier(self, owner="korrnals", repo="bathys-plugins"):
+        base = self.tmp / ".vscode" / "agent-plugins" / owner / repo / "plugins" / "bathys"
+        (base / "0.14.1").mkdir(parents=True)
+        return base
+
+    def test_record_written_to_copilot_contour_creating_file(self):
+        rc, out = self.run_install()
+
+        self.assertEqual(rc, 0)
+        self.assertIn("[OK]", out)
+        data = json.loads(self.cfg.read_text(encoding="utf-8"))
+        self.assertEqual(set(data), {"mcpServers"})
+        self.assertEqual(data["mcpServers"]["bathys"],
+                         installer._server_entry("vscode", None))
+
+    def test_foreign_servers_preserved_and_rerun_is_idempotent(self):
+        self.cfg.write_text(json.dumps(
+            {"mcpServers": {"github": {"type": "http", "url": "https://x"}}}),
+            encoding="utf-8")
+
+        rc, out = self.run_install()
+
+        self.assertEqual(rc, 0)
+        data = json.loads(self.cfg.read_text(encoding="utf-8"))
+        self.assertEqual(set(data["mcpServers"]), {"github", "bathys"})
+        self.assertEqual(data["mcpServers"]["github"]["url"], "https://x")
+        before, mtime = self.cfg.read_bytes(), self.cfg.stat().st_mtime_ns
+
+        rc2, out2 = self.run_install()
+
+        self.assertEqual(rc2, 0)
+        self.assertIn("[=]", out2)
+        self.assertNotIn("[OK]", out2)
+        self.assertEqual(self.cfg.read_bytes(), before)
+        self.assertEqual(self.cfg.stat().st_mtime_ns, mtime)  # no rewrite happened
+
+    def test_carrier_present_skips_user_record_without_creating_file(self):
+        self.make_carrier()
+
+        rc, out = self.run_install()
+
+        self.assertEqual(rc, 0)
+        self.assertNotIn("[OK]", out)
+        self.assertFalse(self.cfg.exists())   # no user record written
+        self.assertEqual(list(self.cfg.parent.iterdir()), [])  # no stray files
+        self.assertIn("MCP-носитель", out)    # skip note printed
+        self.assertIn("korrnals/bathys-plugins", out)
+
+    def test_carrier_skip_in_dry_run_plans_nothing(self):
+        self.make_carrier()
+
+        rc, out = self.run_install(dry_run=True)
+
+        self.assertEqual(rc, 0)
+        self.assertIn("MCP-носитель", out)
+        self.assertNotIn("[OK]", out)
+        self.assertFalse(self.cfg.exists())
+
+    def test_no_copilot_dir_and_no_file_not_auto_detected(self):
+        self.copilot_dir.rmdir()
+
+        rc, out = self.run_install()
+
+        self.assertEqual(rc, 0)
+        self.assertIn("--print-config", out)  # manual-hint branch
+        self.assertFalse(self.cfg.exists())
+
+    def test_focused_install_creates_missing_copilot_config(self):
+        self.copilot_dir.rmdir()
+
+        rc, out = self.run_install(only=["vscode"])
+
+        self.assertEqual(rc, 0)
+        self.assertIn("[CREATE]", out)
+        self.assertIn("bathys", json.loads(self.cfg.read_text(encoding="utf-8"))["mcpServers"])
 
 
 if __name__ == "__main__":

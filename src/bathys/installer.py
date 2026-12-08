@@ -3,7 +3,8 @@
 Detects installed harnesses by their standard config paths and registers the
 MCP server there. Two config contours are supported:
 
-  * JSON — zcode, Claude Code/Desktop, Cursor, VS Code, Gemini CLI,
+  * JSON — zcode, Claude Code/Desktop, Cursor, VS Code (GitHub Copilot MCP
+    contour, ~/.copilot/mcp-config.json), Gemini CLI,
     Cline/Roo/Kilo Code, Windsurf, opencode (each with its own schema);
   * YAML — goose (`extensions` block) and hermes (`mcp_servers` block),
     handled with a minimal built-in emitter/parser that preserves the rest
@@ -54,7 +55,9 @@ def _vscode_globalstorage() -> Path | None:
 #   zcode    {type:stdio, command, args, env}
 #   openai   {command, env}                      (claude-code, claude-desktop,
 #                                               cursor, gemini, windsurf)
-#   vscode   {command, args, env} under "servers"
+#   vscode   {type:stdio, command, args, env} under mcpServers — the supported
+#            GitHub Copilot MCP contour ~/.copilot/mcp-config.json (VS Code
+#            1.107 marks the legacy user-level mcp.json as unsupported)
 #   cline    {command, args, env, disabled:false} under mcpServers
 #   opencode {type:local, command:[...], enabled, environment}
 #   goose    YAML extensions.<name> {type:stdio, cmd, args, envs, enabled}
@@ -67,6 +70,7 @@ _HARNESS_TARGETS: dict[str, tuple[Path, str, str]] = {
         _HOME / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json",
         "mcpServers", "openai",
     ),
+    "vscode": (_HOME / ".copilot" / "mcp-config.json", "mcpServers", "vscode"),
     "gemini-cli": (_HOME / ".gemini" / "settings.json", "mcpServers", "openai"),
     "windsurf": (_HOME / ".codeium" / "windsurf" / "mcp_config.json", "mcpServers", "openai"),
     "zed": (_HOME / ".config" / "zed" / "settings.json", "context_servers", "openai"),
@@ -292,6 +296,23 @@ def _zcode_plugin_carrier() -> Path | None:
     return base
 
 
+def _vscode_plugin_carrier() -> tuple[str, str] | None:
+    """VS Code agent-plugin carrier of the bathys MCP server, if any:
+    ~/.vscode/agent-plugins/<owner>/<repo>/plugins/bathys/ holding at least
+    one version subdirectory (any owner/repo, first live match wins).
+    A plugin carrier ships its own MCP wiring, so a user-level record in
+    ~/.copilot/mcp-config.json would be a duplicate — the vscode target must
+    be skipped there. Returns (owner, repo) for the skip note."""
+    base = _HOME / ".vscode" / "agent-plugins"
+    try:
+        for cand in sorted(base.glob("*/*/plugins/bathys/*")):
+            if cand.is_dir():
+                return cand.parents[3].name, cand.parents[2].name
+    except OSError:
+        return None
+    return None
+
+
 def install(dry_run: bool, print_config: bool, with_agent: bool,
             searxng_home: str | None, only: list[str] | None = None, list_targets: bool = False,
             _targets: dict[str, tuple[Path, str, str]] | None = None) -> int:
@@ -358,6 +379,12 @@ def install(dry_run: bool, print_config: bool, with_agent: bool,
             # Zed commonly has no settings.json yet — creating it is safe: it is
             # user-editable and Zed merges defaults for missing keys.
             found_json["zed"] = json_targets["zed"]
+        found_copilot_dir = (_HOME / ".copilot").is_dir()
+        if found_copilot_dir and "vscode" in json_targets and "vscode" not in found_json:
+            # Copilot MCP contour commonly has no mcp-config.json yet —
+            # creating it is safe: it is the supported user-level MCP config
+            # and foreign records are merged, never replaced.
+            found_json["vscode"] = json_targets["vscode"]
 
     if not found_json and not found_yaml:
         print("Харнессы не найдены по стандартным путям. Ручное подключение:")
@@ -369,6 +396,15 @@ def install(dry_run: bool, print_config: bool, with_agent: bool,
     skipped: list[str] = []
 
     for name, (path, dotpath, fmt) in found_json.items():
+        if name == "vscode":
+            # Skip-if-plugin-carrier: a VS Code agent-plugin carrier ships its
+            # own MCP wiring — a user-level record would be a duplicate.
+            carrier = _vscode_plugin_carrier()
+            if carrier is not None:
+                print(f"[i] MCP-носитель уже несётся плагином ({carrier[0]}/{carrier[1]}) — "
+                      "user-запись пропущена")
+                skipped.append(name)
+                continue
         desired = _server_entry(fmt, searxng_home)
         try:
             if path.is_file():
