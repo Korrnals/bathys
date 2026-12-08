@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Bathys mono — research strata, descending probe, discovery flash, deep research">
+  <!-- bathys-r4-mono (round 4): derived from bathys-r4.svg, mass-based.
+       Research strata = three line tiers, density/weight growing with depth (0.3 -> 0.6);
+       agent-probe = outlined capsule with porthole dot; discovery = 4-point flash below.
+       Inscription «DEEP RESEARCH» carried as TRUE stroke letterforms (the same word paths as the
+       color tile), stacked two lines, scale 0.31: small caps 2.2u / leading caps 2.6u, stroke 0.43
+       @24 — lettering texture at 24px, sub-pixel at 16px (documented honest limitation; words are
+       in the aria-label). Upper composition compacted upward ~1.4u vs r3-mono to free the band.
+       currentColor only. -->
+  <g stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+    <line x1="7" y1="3.2" x2="17" y2="3.2" stroke-opacity="0.3"/>
+    <line x1="5.4" y1="5.6" x2="18.6" y2="5.6" stroke-opacity="0.45"/>
+    <line x1="4.2" y1="8" x2="19.8" y2="8" stroke-opacity="0.6"/>
+  </g>
+  <rect x="9.6" y="8.5" width="4.8" height="4.6" rx="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+  <circle cx="12" cy="10.8" r="1" fill="currentColor"/>
+  <path d="M12 13.4 C12.26 14.6 12.7 15.05 13.9 15.5 C12.7 15.95 12.26 16.4 12 17.6 C11.74 16.4 11.3 15.95 10.1 15.5 C11.3 15.05 11.74 14.6 12 13.4 Z" fill="currentColor"/>
+  <g transform="translate(1.92 -14.34) scale(0.31)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.3 112.5 V104 M20.3 104.7 H22.1 A2.4 3.55 0 0 1 22.1 111.8 H20.3 M31.4 105.5 H28 V112.5 H31.4 M28 109 H30.8 M37.9 105.5 H34.5 V112.5 H37.9 M34.5 109 H37.3 M41 112.5 V105.5 M41 106.2 H43 A1.75 1.65 0 0 1 43 109.5 H41"/>
+  </g>
+  <g transform="translate(-12.85 -11.2) scale(0.31)" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52.4 112.5 V104 M52.4 104.7 H54.4 A1.6 1.9 0 0 1 54.4 108.5 H52.4 M54.2 108.5 L56.9 112.5 M63.1 105.5 H59.7 V112.5 H63.1 M59.7 109 H62.5 M69.9 105.5 H66.7 V109 H69.9 V112.5 H66.7 M76.5 105.5 H73.1 V112.5 H76.5 M73.1 109 H75.9 M79.8 112.5 L82.3 105.5 L84.8 112.5 M80.9 109.4 H83.7 M87.9 112.5 V105.5 M87.9 106.2 H89.8 A1.55 1.65 0 0 1 89.8 109.5 H87.9 M89.6 109.5 L92.1 112.5 M98.4 107.1 A2.6 2.6 0 1 0 98.4 110.9 M103.1 105.5 V112.5 M107.9 105.5 V112.5 M103.1 109 H107.9"/>
+  </g>
+</svg>

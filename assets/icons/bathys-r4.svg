@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Bathys — deep research: probe descending through research strata toward a discovery flash">
+  <!-- bathys-r4 (round 4, card 1626c695): owner directive — «добавить красивую надпись дипа
+       deepresearch (или вроде того)». bathys-r3 (accepted in v4) kept; additive deltas ONLY:
+       (1) inscription «DEEP RESEARCH» in the bottom band under the strata: hand-built small-caps
+           stroke letterforms — leading caps (D, R) 8.5u, small caps 7u, stroke 1.4, round caps,
+           white->cyan userSpace gradient (#e6fffb -> #9af2e8 -> #5fd0c5). No SVG text elements;
+           same geometric-stroke letter library as vesma-r4 / gws G-W.
+       (2) ambient particle (48,108) removed — it sat inside the lettering band (only removal).
+       (3) defs ids re-suffixed 3 -> 4 (namespace for the v5 review-page sprite); geometry byte-
+           identical to accepted bathys-r3 otherwise: beam, 4 strata + rims + data dashes, descent
+           trail, probe (hull/porthole/stabilizers/antenna/exhaust), discovery flash, particles. -->
+  <defs>
+    <linearGradient id="bt-bg4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d2b45"/>
+      <stop offset="0.5" stop-color="#0a2038"/>
+      <stop offset="1" stop-color="#04101f"/>
+    </linearGradient>
+    <radialGradient id="bt-vignette4" cx="0.5" cy="0.22" r="0.9">
+      <stop offset="0" stop-color="#14415f" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#04101f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bt-hull4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9af2e8"/>
+      <stop offset="0.5" stop-color="#5fd0c5"/>
+      <stop offset="1" stop-color="#2e9d94"/>
+    </linearGradient>
+    <radialGradient id="bt-glow4" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9af2e8" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#5fd0c5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bt-beam4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bdf3ec" stop-opacity="0.18"/>
+      <stop offset="0.7" stop-color="#bdf3ec" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#bdf3ec" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bt-letter4" gradientUnits="userSpaceOnUse" x1="0" y1="103" x2="0" y2="113.5">
+      <stop offset="0" stop-color="#e6fffb"/>
+      <stop offset="0.45" stop-color="#9af2e8"/>
+      <stop offset="1" stop-color="#5fd0c5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bt-bg4)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bt-vignette4)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="#5fd0c5" stroke-opacity="0.2" stroke-width="1.5"/>
+
+  <!-- light beam from the surface, converging on the descent path -->
+  <polygon points="58,4 78,4 69,56 59,56" fill="url(#bt-beam4)"/>
+
+  <!-- research strata: density and opacity grow with depth -->
+  <g>
+    <rect x="14" y="24" width="100" height="9" rx="4.5" fill="#5fd0c5" opacity="0.07"/>
+    <rect x="14" y="42" width="100" height="9" rx="4.5" fill="#5fd0c5" opacity="0.11"/>
+    <rect x="14" y="60" width="100" height="9" rx="4.5" fill="#5fd0c5" opacity="0.15"/>
+    <rect x="14" y="78" width="100" height="9" rx="4.5" fill="#5fd0c5" opacity="0.2"/>
+    <g stroke="#5fd0c5" stroke-width="1.2" stroke-linecap="round">
+      <line x1="18" y1="25.2" x2="110" y2="25.2" stroke-opacity="0.3"/>
+      <line x1="18" y1="43.2" x2="110" y2="43.2" stroke-opacity="0.4"/>
+      <line x1="18" y1="61.2" x2="110" y2="61.2" stroke-opacity="0.5"/>
+      <line x1="18" y1="79.2" x2="110" y2="79.2" stroke-opacity="0.6"/>
+    </g>
+    <!-- data dashes: sparser near the surface, densest below -->
+    <g fill="#bdf3ec">
+      <rect x="26" y="27.7" width="7" height="1.6" rx="0.8" opacity="0.25"/>
+      <rect x="52" y="27.7" width="7" height="1.6" rx="0.8" opacity="0.25"/>
+      <rect x="78" y="27.7" width="7" height="1.6" rx="0.8" opacity="0.25"/>
+      <rect x="24" y="45.7" width="7" height="1.6" rx="0.8" opacity="0.3"/>
+      <rect x="46" y="45.7" width="7" height="1.6" rx="0.8" opacity="0.3"/>
+      <rect x="68" y="45.7" width="7" height="1.6" rx="0.8" opacity="0.3"/>
+      <rect x="90" y="45.7" width="7" height="1.6" rx="0.8" opacity="0.3"/>
+      <rect x="20" y="63.7" width="7" height="1.6" rx="0.8" opacity="0.35"/>
+      <rect x="40" y="63.7" width="7" height="1.6" rx="0.8" opacity="0.35"/>
+      <rect x="74" y="63.7" width="7" height="1.6" rx="0.8" opacity="0.35"/>
+      <rect x="94" y="63.7" width="7" height="1.6" rx="0.8" opacity="0.35"/>
+      <rect x="104" y="63.7" width="7" height="1.6" rx="0.8" opacity="0.35"/>
+      <rect x="20" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.4"/>
+      <rect x="36" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.4"/>
+      <rect x="52" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.4"/>
+      <rect x="68" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.45" fill="#f6dca0"/>
+      <rect x="84" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.4"/>
+      <rect x="100" y="81.7" width="7" height="1.6" rx="0.8" opacity="0.4"/>
+    </g>
+  </g>
+
+  <!-- descent trail: fading dots behind the probe -->
+  <g fill="#bdf3ec">
+    <circle cx="64" cy="48" r="1.6" opacity="0.5"/>
+    <circle cx="64" cy="38" r="1.3" opacity="0.4"/>
+    <circle cx="64" cy="29" r="1.1" opacity="0.3"/>
+  </g>
+
+  <!-- agent-probe: small integrated vessel mid-descent -->
+  <g>
+    <line x1="64" y1="58" x2="64" y2="54" stroke="#bdf3ec" stroke-width="1.5" stroke-opacity="0.7" stroke-linecap="round"/>
+    <circle cx="64" cy="52.5" r="1.3" fill="#bdf3ec" opacity="0.8"/>
+    <rect x="57" y="58" width="14" height="20" rx="7" fill="url(#bt-hull4)"/>
+    <circle cx="64" cy="64" r="3.2" fill="#04101f" opacity="0.55"/>
+    <circle cx="64" cy="64" r="3.2" fill="none" stroke="#e6fffb" stroke-width="1.4" stroke-opacity="0.85"/>
+    <path d="M55.5 70 L52.5 70 M72.5 70 L75.5 70" stroke="#2e9d94" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="64" cy="80.5" r="2" fill="#9af2e8" opacity="0.7"/>
+  </g>
+
+  <!-- discovery flash at the deepest layer -->
+  <circle cx="64" cy="91" r="11" fill="url(#bt-glow4)" opacity="0.6"/>
+  <path d="M64 84.5 C64.85 88.1 66.35 89.6 70.5 91 C66.35 92.4 64.85 93.9 64 97.5 C63.15 93.9 61.65 92.4 57.5 91 C61.65 89.6 63.15 88.1 64 84.5 Z" fill="#e6fffb"/>
+
+  <!-- ambient particles -->
+  <g fill="#bdf3ec">
+    <circle cx="40" cy="98" r="1.6" opacity="0.4"/>
+    <circle cx="88" cy="100" r="2" opacity="0.35"/>
+  </g>
+
+  <!-- inscription DEEP RESEARCH: hand-built small caps, white->cyan gradient, no SVG text elements -->
+  <g fill="none" stroke="url(#bt-letter4)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.3 112.5 V104 M20.3 104.7 H22.1 A2.4 3.55 0 0 1 22.1 111.8 H20.3 M31.4 105.5 H28 V112.5 H31.4 M28 109 H30.8 M37.9 105.5 H34.5 V112.5 H37.9 M34.5 109 H37.3 M41 112.5 V105.5 M41 106.2 H43 A1.75 1.65 0 0 1 43 109.5 H41"/>
+    <path d="M52.4 112.5 V104 M52.4 104.7 H54.4 A1.6 1.9 0 0 1 54.4 108.5 H52.4 M54.2 108.5 L56.9 112.5 M63.1 105.5 H59.7 V112.5 H63.1 M59.7 109 H62.5 M69.9 105.5 H66.7 V109 H69.9 V112.5 H66.7 M76.5 105.5 H73.1 V112.5 H76.5 M73.1 109 H75.9 M79.8 112.5 L82.3 105.5 L84.8 112.5 M80.9 109.4 H83.7 M87.9 112.5 V105.5 M87.9 106.2 H89.8 A1.55 1.65 0 0 1 89.8 109.5 H87.9 M89.6 109.5 L92.1 112.5 M98.4 107.1 A2.6 2.6 0 1 0 98.4 110.9 M103.1 105.5 V112.5 M107.9 105.5 V112.5 M103.1 109 H107.9"/>
+  </g>
+</svg>
