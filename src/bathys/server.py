@@ -23,17 +23,18 @@ from __future__ import annotations
 import contextlib
 import sys
 
-from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 
 from . import batch
+from . import __version__
 from .config import Config
 from .core import Engine
 from . import source_check as _sc
 
 
 @contextlib.asynccontextmanager
-async def _lifespan(_: FastMCP):
+async def _lifespan(_: MCPServer):
     engine = Engine(Config.load())
     await engine.start()
     try:
@@ -42,8 +43,9 @@ async def _lifespan(_: FastMCP):
         await engine.stop()
 
 
-mcp = FastMCP(
+mcp = MCPServer(
     "bathys",
+    version=__version__,
     instructions=(
         "Bathys — единый локальный поисковый сервис глубокого ресёрча: конвейер "
         "поиск → извлечение → дистилляция → кэш целиком на вашей машине, ноль "
@@ -456,10 +458,11 @@ def bathys_find_docs(library: str, question: str) -> str:
 def _describe_prompt_args(*names: str) -> None:
     """Fill PromptArgument.description from each prompt docstring's Args section.
 
-    mcp 1.29 func_metadata does not carry docstring Args into the argument
-    schema, so @prompt() alone yields description=None on the wire; FastMCP
-    has no public accessor for a registered Prompt, hence _prompt_manager.
-    Fails loudly if the internals ever move.
+    mcp 2.x does not carry docstring Args into PromptArgument
+    descriptions, so @prompt() alone yields description=None on the wire;
+    MCPServer has no public registry accessor for a registered Prompt
+    (the public get_prompt is async and returns the wire type), hence
+    _prompt_manager. Fails loudly if the internals ever move.
     """
     for name in names:
         prompt = mcp._prompt_manager.get_prompt(name)
