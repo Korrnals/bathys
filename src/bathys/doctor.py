@@ -19,6 +19,11 @@ from pathlib import Path
 from . import __version__
 from .config import SEARXNG_REF, Config
 
+# Supported mcp SDK range — MUST match pyproject.toml; the compat guard
+# test (tests/test_mcp_compat.py) fails loudly if they drift apart.
+MCP_SUPPORTED_RANGE = ">=2.0,<3"
+MCP_SUPPORTED_MAJOR = 2
+
 
 def _ok(name: str, ok: bool, detail: str = "") -> bool:
     mark = "OK  " if ok else "FAIL"
@@ -57,6 +62,33 @@ async def _backend_ping(cfg: Config) -> tuple[bool, str]:
         return False, f"HTTP {r.status_code} from {cfg.searxng_url}"
     except Exception as e:
         return False, f"{e.__class__.__name__}: {str(e)[:120]}"
+
+
+def _sdk_check() -> bool:
+    """Report the live mcp SDK version against the supported range.
+
+    The range is a module constant, guard-tested against the pin in
+    pyproject.toml so doctor and the dependency declaration cannot
+    drift apart (jira-doctor model). Returns True on pass.
+    """
+    from importlib.metadata import PackageNotFoundError
+    from importlib.metadata import version
+
+    try:
+        installed = version("mcp")
+    except PackageNotFoundError:
+        print(f"[FAIL] mcp SDK — не установлен (поддерживаемый диапазон: {MCP_SUPPORTED_RANGE})")
+        return False
+    major = int(installed.split(".")[0])
+    supported = major == MCP_SUPPORTED_MAJOR
+    mark = "OK  " if supported else "FAIL"
+    hint = "" if supported else (
+        " — сервер импортирует mcp.server.mcpserver (API 2.x); "
+        "переустановите: pip install 'mcp>=2,<3'"
+    )
+    print(f"[{mark}] mcp SDK — установлен {installed}"
+          f" (поддерживаемый диапазон: {MCP_SUPPORTED_RANGE}){hint}")
+    return supported
 
 
 async def run_checks(full: bool, start_backend: bool = False) -> int:
@@ -118,6 +150,12 @@ async def run_checks(full: bool, start_backend: bool = False) -> int:
         results.append(_ok("crawl4ai import", True))
     except Exception as e:
         results.append(_ok("crawl4ai import", False, str(e)[:120]))
+
+    # SDK section (jira-doctor model): the supported mcp range is a
+    # constant here, guard-tested against pyproject.toml (one source of
+    # truth), and the live resolution reports what the server will
+    # actually run against.
+    results.append(_sdk_check())
 
     if full:
         try:
